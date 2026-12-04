@@ -1,6 +1,7 @@
 """Orchestration du pipeline Machine Learning avec Prefect."""
 
 import argparse
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -76,6 +77,21 @@ def run_tests():
     run_command([sys.executable, "-m", "pytest", TEST_FILE, "-v"])
 
 
+@task(name="Nettoyage", cache_policy=NO_CACHE)
+def clean_files():
+    """Supprime les fichiers générés (modèle, scaler, caches)."""
+    logger = get_run_logger()
+    for name in ["model.joblib", "scaler.joblib"]:
+        path = Path(name)
+        if path.exists():
+            path.unlink()
+            logger.info("Supprimé : %s", name)
+    for name in ["__pycache__", ".pytest_cache"]:
+        if Path(name).exists():
+            shutil.rmtree(name)
+            logger.info("Supprimé : %s", name)
+
+
 # ---------- Tâches liées aux données et au modèle ----------
 
 
@@ -138,6 +154,12 @@ def code_flow():
     run_tests()
 
 
+@flow(name="clean")
+def clean_flow():
+    """Supprime les fichiers générés."""
+    clean_files()
+
+
 @flow(name="train")
 def train_flow():
     """Préparation, entraînement et sauvegarde."""
@@ -176,6 +198,7 @@ FLOWS = {
     "all": all_flow,
     "install": install_flow,
     "code": code_flow,
+    "clean": clean_flow,
     "train": train_flow,
     "entrainement": train_flow,
     "evaluate": evaluate_flow,

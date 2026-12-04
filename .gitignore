@@ -2,4 +2,9 @@ venv/
 __pycache__/
 .pytest_cache/
 *.joblib
+*.pkl
 *.log
+*.csv
+data/
+.env
+*.env
